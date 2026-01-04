@@ -29,10 +29,8 @@ export default function Layout({ children, className }: { children: React.ReactN
       {/* Mobile-first Header */}
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-14 items-center justify-between px-4 max-w-6xl mx-auto">
-          <Link href="/">
-            <a className="font-display text-2xl font-bold tracking-tighter hover:opacity-80 transition-opacity">
-              StreetSiders
-            </a>
+          <Link href="/" className="font-display text-2xl font-bold tracking-tighter hover:opacity-80 transition-opacity">
+            StreetSiders
           </Link>
           
           <nav className="flex items-center gap-2">
@@ -73,17 +71,13 @@ export default function Layout({ children, className }: { children: React.ReactN
 
             <div className="h-6 w-[1px] bg-border mx-1"></div>
 
-            <Link href="/favorites">
-              <a className={cn("p-2 rounded-full hover:bg-muted transition-colors relative", location === "/favorites" && "text-primary")}>
-                <Heart className="h-5 w-5" />
-                <span className="sr-only">Favorites</span>
-              </a>
+            <Link href="/favorites" className={cn("p-2 rounded-full hover:bg-muted transition-colors relative", location === "/favorites" && "text-primary")}>
+              <Heart className="h-5 w-5" />
+              <span className="sr-only">Favorites</span>
             </Link>
-            <Link href="/dashboard">
-              <a className={cn("p-2 rounded-full hover:bg-muted transition-colors", location === "/dashboard" && "text-primary")}>
-                <User className="h-5 w-5" />
-                <span className="sr-only">Vendor Login</span>
-              </a>
+            <Link href="/dashboard" className={cn("p-2 rounded-full hover:bg-muted transition-colors", location === "/dashboard" && "text-primary")}>
+              <User className="h-5 w-5" />
+              <span className="sr-only">Vendor Login</span>
             </Link>
           </nav>
         </div>

@@ -71,9 +71,28 @@ export function useVendor(slug: string) {
   });
 }
 
+// Map vendor DTO (minimal fields returned by /api/map/vendors)
+export type MapVendor = {
+  id: number;
+  name: string;
+  slug: string;
+  category: string;
+  description: string;
+  shortDescription: string;
+  primaryPhotoUrl: string | null;
+  lat: number;
+  lng: number;
+  locationLabel: string | null;
+  updatedAt: string;
+  stats: {
+    totalScans: number;
+    totalFavorites: number;
+  };
+};
+
 // Map
-export function useNearbyVendors(lat?: number, lng?: number, radiusMiles = 10) {
-  return useQuery<Array<Vendor & { location: VendorLocation; stats: VendorStats }>>({
+export function useNearbyVendors(lat?: number, lng?: number, radiusMiles: 5 | 10 | 25 = 10) {
+  return useQuery<MapVendor[]>({
     queryKey: ["map-vendors", lat, lng, radiusMiles],
     queryFn: () => fetchJSON(`/api/map/vendors?lat=${lat}&lng=${lng}&radiusMiles=${radiusMiles}`),
     enabled: !!lat && !!lng,

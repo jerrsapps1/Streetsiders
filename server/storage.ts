@@ -123,9 +123,22 @@ export class DbStorage implements IStorage {
   }
 
   async getNearbyActiveVendors(lat: number, lng: number, radiusMiles: number): Promise<Array<Vendor & { location: VendorLocation; stats: VendorStats }>> {
-    // Haversine formula to calculate distance (simple implementation for MVP)
-    // For production, use PostGIS for better performance
+    // Haversine formula to calculate distance
+    // For production, use PostGIS with ST_DWithin for better performance
     const radiusInMeters = radiusMiles * 1609.34;
+    
+    // Bounding box prefilter for performance
+    // 1 degree latitude ≈ 111km, 1 degree longitude varies by latitude
+    const latDelta = radiusMiles / 69.0; // ~69 miles per degree latitude
+    const lngDelta = radiusMiles / (69.0 * Math.cos(lat * Math.PI / 180));
+    
+    const minLat = lat - latDelta;
+    const maxLat = lat + latDelta;
+    const minLng = lng - lngDelta;
+    const maxLng = lng + lngDelta;
+    
+    // 12 hours ago for freshness filter (optional - commented for demo)
+    // const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
     
     const results = await db
       .select()
@@ -137,9 +150,16 @@ export class DbStorage implements IStorage {
       .leftJoin(vendorStats, eq(vendors.id, vendorStats.vendorId))
       .where(eq(vendors.isActive, true));
     
-    // Filter by distance (simple bounding box + Haversine)
+    // Filter by bounding box first, then precise Haversine distance
     const filtered = results.filter((row: any) => {
       const loc = row.vendor_locations;
+      
+      // Bounding box prefilter
+      if (loc.lat < minLat || loc.lat > maxLat || loc.lng < minLng || loc.lng > maxLng) {
+        return false;
+      }
+      
+      // Precise Haversine distance check
       const distance = this.haversineDistance(lat, lng, loc.lat, loc.lng);
       return distance <= radiusInMeters;
     }).map((row: any) => ({

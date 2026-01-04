@@ -96,18 +96,44 @@ export async function registerRoutes(
   // Map API Routes
   
   // GET /api/map/vendors - Get nearby active vendors
+  // Returns minimal DTO: id, name, slug, category, description, primary_photo_url, lat, lng, updated_at, stats
   app.get("/api/map/vendors", async (req, res) => {
     try {
       const lat = parseFloat(req.query.lat as string);
       const lng = parseFloat(req.query.lng as string);
-      const radiusMiles = parseFloat(req.query.radiusMiles as string) || 10;
+      
+      // Clamp radius to allowed values: 5, 10, 25 miles
+      let radiusMiles = parseFloat(req.query.radiusMiles as string) || 10;
+      if (![5, 10, 25].includes(radiusMiles)) {
+        radiusMiles = 10; // Default to 10 miles
+      }
       
       if (isNaN(lat) || isNaN(lng)) {
         return res.status(400).json({ message: "Valid lat and lng required" });
       }
       
       const vendors = await storage.getNearbyActiveVendors(lat, lng, radiusMiles);
-      res.json(vendors);
+      
+      // Map to minimal DTO as specified
+      const result = vendors.map(v => ({
+        id: v.id,
+        name: v.name,
+        slug: v.slug,
+        category: v.category,
+        description: v.description,
+        shortDescription: v.shortDescription,
+        primaryPhotoUrl: v.primaryPhotoUrl,
+        lat: v.location.lat,
+        lng: v.location.lng,
+        locationLabel: v.location.label,
+        updatedAt: v.location.updatedAt,
+        stats: {
+          totalScans: v.stats.totalScans,
+          totalFavorites: v.stats.totalFavorites
+        }
+      }));
+      
+      res.json(result);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }

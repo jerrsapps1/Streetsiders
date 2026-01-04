@@ -10,10 +10,8 @@ export function Footer() {
       <div className="container px-4 py-12 max-w-6xl mx-auto">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           <div className="col-span-2 md:col-span-1">
-            <Link href="/">
-              <a className="font-display text-xl font-bold tracking-tighter hover:opacity-80">
-                StreetSiders
-              </a>
+            <Link href="/" className="font-display text-xl font-bold tracking-tighter hover:opacity-80">
+              StreetSiders
             </Link>
             <p className="text-sm text-muted-foreground mt-2">
               {t('hero.subtitle')}
@@ -22,15 +20,15 @@ export function Footer() {
           
           <div className="flex flex-col gap-2">
             <h4 className="font-bold text-sm">Product</h4>
-            <Link href="/map-view"><a className="text-sm text-muted-foreground hover:text-foreground">{t('nav.map')}</a></Link>
-            <Link href="/dashboard"><a className="text-sm text-muted-foreground hover:text-foreground">{t('nav.login')}</a></Link>
+            <Link href="/map-view" className="text-sm text-muted-foreground hover:text-foreground">{t('nav.map')}</Link>
+            <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-foreground">{t('nav.login')}</Link>
           </div>
 
           <div className="flex flex-col gap-2">
             <h4 className="font-bold text-sm">Legal</h4>
-            <Link href="/terms"><a className="text-sm text-muted-foreground hover:text-foreground">{t('footer.terms')}</a></Link>
-            <Link href="/privacy"><a className="text-sm text-muted-foreground hover:text-foreground">{t('footer.privacy')}</a></Link>
-            <Link href="/cookies"><a className="text-sm text-muted-foreground hover:text-foreground">{t('footer.cookies')}</a></Link>
+            <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground">{t('footer.terms')}</Link>
+            <Link href="/privacy" className="text-sm text-muted-foreground hover:text-foreground">{t('footer.privacy')}</Link>
+            <Link href="/cookies" className="text-sm text-muted-foreground hover:text-foreground">{t('footer.cookies')}</Link>
           </div>
 
           <div className="flex flex-col gap-2">
