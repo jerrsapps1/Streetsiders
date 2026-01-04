@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Locate, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import MarkerClusterGroup from 'react-leaflet-cluster';
+import { cn } from "@/lib/utils";
 
 // Icons setup (kept same)
 const customIcon = new Icon({
@@ -84,7 +85,7 @@ export default function Map({ vendors, center = [30.2672, -97.7431], zoom = 13, 
   };
 
   return (
-    <div className="relative h-full w-full">
+    <div className={cn("relative h-full w-full isolated", className)}>
       <MapContainer 
         center={mapCenter} 
         zoom={mapZoom} 
