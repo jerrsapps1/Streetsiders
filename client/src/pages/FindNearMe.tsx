@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import { useLocation } from 'wouter';
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
-import { Locate, Loader2, Search, MapPin, X, ChevronDown } from "lucide-react";
+import { Locate, Loader2, Search, MapPin, X, Navigation } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import { Input } from "@/components/ui/input";
@@ -402,7 +402,16 @@ export default function FindNearMe() {
                     <Button className="w-full" onClick={() => setLocation(`/v/${selectedVendor.slug}`)} data-testid={`button-view-profile-${selectedVendor.id}`}>
                       View Profile
                     </Button>
-                    <Button variant="outline" className="w-full">
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => {
+                        const url = `https://www.google.com/maps/dir/?api=1&destination=${selectedVendor.lat},${selectedVendor.lng}`;
+                        window.open(url, '_blank');
+                      }}
+                      data-testid={`button-directions-${selectedVendor.id}`}
+                    >
+                      <Navigation className="h-4 w-4 mr-1" />
                       Directions
                     </Button>
                   </div>
