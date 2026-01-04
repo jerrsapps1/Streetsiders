@@ -44,19 +44,51 @@ export default function FindNearMe() {
   const { theme } = useTheme();
   const { t } = useTranslation();
   
-  const [mapCenter, setMapCenter] = useState<[number, number]>([30.2672, -97.7431]);
+  // Default to Austin, TX
+  const defaultCenter: [number, number] = [30.2672, -97.7431];
+  
+  const [mapCenter, setMapCenter] = useState<[number, number]>(defaultCenter);
   const [mapZoom, setMapZoom] = useState(13);
-  const [isLocating, setIsLocating] = useState(false);
-  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
+  const [isLocating, setIsLocating] = useState(true); // Start locating immediately
+  const [userLocation, setUserLocation] = useState<[number, number]>(defaultCenter); // Default to Austin
   const [hasLocatedUser, setHasLocatedUser] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedVendorId, setSelectedVendorId] = useState<number | null>(null);
   const [showSearch, setShowSearch] = useState(false);
 
+  // Auto-locate on mount
+  useEffect(() => {
+    if ("geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const newCenter: [number, number] = [position.coords.latitude, position.coords.longitude];
+          setMapCenter(newCenter);
+          setUserLocation(newCenter);
+          setMapZoom(14);
+          setIsLocating(false);
+          setHasLocatedUser(true);
+        },
+        (error) => {
+          console.log("Geolocation denied, using default Austin location");
+          // Use Austin as fallback
+          setUserLocation(defaultCenter);
+          setIsLocating(false);
+          setHasLocatedUser(true);
+        },
+        { timeout: 5000 }
+      );
+    } else {
+      // No geolocation, use default
+      setUserLocation(defaultCenter);
+      setIsLocating(false);
+      setHasLocatedUser(true);
+    }
+  }, []);
+
   // Query nearby vendors based on user location
   const { data: nearbyVendors = [], isLoading } = useNearbyVendors(
-    userLocation?.[0],
-    userLocation?.[1],
+    userLocation[0],
+    userLocation[1],
     10
   );
 
@@ -103,10 +135,21 @@ export default function FindNearMe() {
   const selectedVendor = nearbyVendors.find(v => v.id === selectedVendorId);
 
   return (
-    <Layout className="px-0 py-0 max-w-none h-screen">
-      <div className="relative h-full w-full flex flex-col">
+    <Layout className="px-0 py-0 max-w-none">
+      <div className="relative flex flex-col" style={{ height: 'calc(100vh - 60px)' }}>
         
-        {!hasLocatedUser && (
+        {isLocating && (
+          <div className="absolute top-4 left-4 right-4 z-[1000] flex justify-center pointer-events-none">
+            <Card className="pointer-events-auto shadow-xl bg-background/95 backdrop-blur px-6 py-3">
+              <div className="flex items-center gap-3">
+                <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                <span className="font-medium">Finding your location...</span>
+              </div>
+            </Card>
+          </div>
+        )}
+        
+        {!hasLocatedUser && !isLocating && (
           <div className="absolute top-4 left-4 right-4 z-[1000] flex flex-col gap-2 pointer-events-none">
             {!showSearch ? (
               <Card className="pointer-events-auto shadow-xl border-2 border-primary/20 bg-background/95 backdrop-blur">
