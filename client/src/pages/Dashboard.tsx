@@ -8,9 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MOCK_VENDORS } from "@/lib/mockData";
-import { MapPin, QrCode, Share2, Download, ExternalLink, Heart, Users, Clock } from "lucide-react";
+import { MapPin, QrCode, Share2, Download, ExternalLink, Heart, Users, Clock, Upload, X } from "lucide-react";
 import QRCode from "react-qr-code";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "react-i18next";
 
 // Simulating logged in as the first vendor
 const CURRENT_VENDOR = MOCK_VENDORS[0];
@@ -19,13 +20,15 @@ export default function Dashboard() {
   const [isActive, setIsActive] = useState(CURRENT_VENDOR.isActive);
   const [vendorDetails, setVendorDetails] = useState(CURRENT_VENDOR);
   const { toast } = useToast();
+  const { t } = useTranslation();
+  const [uploadedPhotos, setUploadedPhotos] = useState<string[]>(vendorDetails.additionalPhotos || []);
 
   const handleGoLive = () => {
     setIsActive(!isActive);
     toast({
         title: !isActive ? "You are now LIVE!" : "You are now OFFLINE",
         description: !isActive ? "Customers can see your location on the map." : "Your location is hidden.",
-        variant: !isActive ? "default" : "destructive", // "default" usually is black/primary in shadcn
+        variant: !isActive ? "default" : "destructive",
         className: !isActive ? "bg-green-600 text-white border-none" : "",
     });
   };
@@ -37,6 +40,26 @@ export default function Dashboard() {
     });
   }
 
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+        // In a real app, we'd upload to server. Here we just fake it with a local object URL or placeholder
+        // For mockup, let's just use a placeholder from the file name or a fake URL
+        const newPhoto = URL.createObjectURL(e.target.files[0]);
+        if (uploadedPhotos.length < 10) {
+            setUploadedPhotos([...uploadedPhotos, newPhoto]);
+            toast({ title: "Photo uploaded" });
+        } else {
+            toast({ title: "Max 10 photos allowed", variant: "destructive" });
+        }
+    }
+  };
+
+  const removePhoto = (index: number) => {
+    const newPhotos = [...uploadedPhotos];
+    newPhotos.splice(index, 1);
+    setUploadedPhotos(newPhotos);
+  };
+
   return (
     <Layout>
       <div className="space-y-6 pb-20">
@@ -46,7 +69,7 @@ export default function Dashboard() {
              <div className="flex items-center justify-between">
                 <h2 className="font-display text-2xl">Dashboard</h2>
                 <div className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                    {isActive ? 'Live Now' : 'Offline'}
+                    {isActive ? t('status.open') : t('status.offline')}
                 </div>
              </div>
 
@@ -146,6 +169,33 @@ export default function Dashboard() {
                             <Label>About</Label>
                             <Textarea className="h-24" value={vendorDetails.description} onChange={(e) => setVendorDetails({...vendorDetails, description: e.target.value})} />
                         </div>
+
+                         {/* PHOTO UPLOAD SECTION */}
+                        <div className="space-y-2">
+                            <Label>{t('dashboard.photos')}</Label>
+                            <div className="grid grid-cols-3 gap-2">
+                                {uploadedPhotos.map((photo, i) => (
+                                    <div key={i} className="relative aspect-square rounded-md overflow-hidden group">
+                                        <img src={photo} className="w-full h-full object-cover" />
+                                        <button 
+                                            onClick={() => removePhoto(i)}
+                                            className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        >
+                                            <X className="h-3 w-3" />
+                                        </button>
+                                    </div>
+                                ))}
+                                {uploadedPhotos.length < 10 && (
+                                    <label className="border-2 border-dashed border-muted-foreground/25 rounded-md aspect-square flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 transition-colors">
+                                        <Upload className="h-6 w-6 text-muted-foreground mb-1" />
+                                        <span className="text-[10px] text-muted-foreground text-center px-1">Add Photo</span>
+                                        <input type="file" className="hidden" accept="image/*" onChange={handlePhotoUpload} />
+                                    </label>
+                                )}
+                            </div>
+                            <p className="text-xs text-muted-foreground">{t('dashboard.uploadDesc')}</p>
+                        </div>
+
                         <div className="space-y-2">
                             <Label>Typical Hours</Label>
                             <Input value={vendorDetails.hours} onChange={(e) => setVendorDetails({...vendorDetails, hours: e.target.value})} />
