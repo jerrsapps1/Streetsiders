@@ -198,8 +198,41 @@ export class DbStorage implements IStorage {
 
   // Scan Events
   async recordScan(scan: InsertScanEvent): Promise<ScanEvent> {
+    // Check if this device has scanned this vendor before
+    const existingScans = await db
+      .select()
+      .from(scanEvents)
+      .where(
+        and(
+          eq(scanEvents.vendorId, scan.vendorId),
+          eq(scanEvents.deviceFingerprint, scan.deviceFingerprint || '')
+        )
+      )
+      .limit(1);
+    
+    const isReturningVisitor = existingScans.length > 0;
+    
     const [event] = await db.insert(scanEvents).values(scan).returning();
-    await this.incrementScans(scan.vendorId);
+    
+    // Update stats with proper unique/returning tracking
+    if (isReturningVisitor) {
+      await db
+        .update(vendorStats)
+        .set({ 
+          totalScans: sql`${vendorStats.totalScans} + 1`,
+          returningScansEstimate: sql`${vendorStats.returningScansEstimate} + 1`
+        })
+        .where(eq(vendorStats.vendorId, scan.vendorId));
+    } else {
+      await db
+        .update(vendorStats)
+        .set({ 
+          totalScans: sql`${vendorStats.totalScans} + 1`,
+          uniqueScansEstimate: sql`${vendorStats.uniqueScansEstimate} + 1`
+        })
+        .where(eq(vendorStats.vendorId, scan.vendorId));
+    }
+    
     return event;
   }
 

@@ -176,5 +176,68 @@ export async function registerRoutes(
     }
   });
 
+  // Invite Code API Routes
+  
+  // POST /api/invite-codes - Create invite code (admin)
+  app.post("/api/invite-codes", async (req, res) => {
+    try {
+      const code = await storage.createInviteCode(req.body);
+      res.status(201).json(code);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+  
+  // GET /api/invite-codes/:code - Validate invite code
+  app.get("/api/invite-codes/:code", async (req, res) => {
+    try {
+      const code = await storage.getInviteCode(req.params.code);
+      if (!code) {
+        return res.status(404).json({ message: "Invite code not found" });
+      }
+      if (!code.isActive || code.uses >= code.maxUses) {
+        return res.status(400).json({ message: "Invite code is no longer valid" });
+      }
+      res.json({ valid: true, code });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+  
+  // POST /api/invite-codes/:code/use - Use invite code
+  app.post("/api/invite-codes/:code/use", async (req, res) => {
+    try {
+      const code = await storage.getInviteCode(req.params.code);
+      if (!code) {
+        return res.status(404).json({ message: "Invite code not found" });
+      }
+      if (!code.isActive || code.uses >= code.maxUses) {
+        return res.status(400).json({ message: "Invite code is no longer valid" });
+      }
+      await storage.useInviteCode(req.params.code);
+      res.json({ message: "Invite code used successfully" });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+  
+  // GET /api/vendors/:id/by-id - Get vendor by ID (for dashboard)
+  app.get("/api/vendors/:id/by-id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const vendor = await storage.getVendor(id);
+      if (!vendor) {
+        return res.status(404).json({ message: "Vendor not found" });
+      }
+      
+      const location = await storage.getCurrentLocation(vendor.id);
+      const stats = await storage.getVendorStats(vendor.id);
+      
+      res.json({ ...vendor, location, stats });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   return httpServer;
 }
