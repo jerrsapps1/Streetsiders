@@ -85,11 +85,12 @@ export default function FindNearMe() {
     }
   }, []);
 
-  // Query nearby vendors based on user location
+  // Query nearby vendors - use large radius (500 miles) to find vendors for demo
+  // In production, this would be smaller (e.g., 10-25 miles)
   const { data: nearbyVendors = [], isLoading } = useNearbyVendors(
     userLocation[0],
     userLocation[1],
-    10
+    500 // Large radius to ensure demo vendors in Austin are always visible
   );
 
   const lightTiles = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
@@ -283,12 +284,30 @@ export default function FindNearMe() {
                 </div>
               ) : (
                 <div className="flex flex-col h-full">
-                  <div className="p-3 border-b bg-muted/30">
+                  <div className="p-3 border-b bg-muted/30 flex items-center justify-between">
                     <h3 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">
-                      {isLoading ? "Loading..." : `${nearbyVendors.length} Nearby`}
+                      {isLoading ? "Loading..." : `${nearbyVendors.length} Live`}
                     </h3>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="text-xs h-7"
+                      onClick={() => {
+                        const austinCenter: [number, number] = [30.2672, -97.7431];
+                        setMapCenter(austinCenter);
+                        setMapZoom(14);
+                      }}
+                      data-testid="button-jump-austin"
+                    >
+                      <MapIcon className="h-3 w-3 mr-1" /> Austin, TX
+                    </Button>
                   </div>
-                  <div className="overflow-y-auto p-2 space-y-2">
+                  {nearbyVendors.length > 0 && (
+                    <div className="px-2 py-1.5 bg-blue-50 text-blue-700 text-xs border-b border-blue-100">
+                      Demo vendors are in Austin, TX. Tap "Austin, TX" to jump there.
+                    </div>
+                  )}
+                  <div className="overflow-y-auto p-2 space-y-2 flex-1">
                     {nearbyVendors.map(vendor => (
                       <div 
                         key={vendor.id}
