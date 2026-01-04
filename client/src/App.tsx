@@ -10,24 +10,10 @@ import Home from "@/pages/Home";
 import Dashboard from "@/pages/Dashboard";
 import VendorProfile from "@/pages/VendorProfile";
 import Favorites from "@/pages/Favorites";
-import Layout from "@/components/Layout";
-import Map from "@/components/Map";
-import { MOCK_VENDORS } from "@/lib/mockData";
+import FindNearMe from "@/pages/FindNearMe";
 import Terms from "@/pages/Terms";
 import Privacy from "@/pages/Privacy";
 import Cookies from "@/pages/Cookies";
-
-// Simple Map View Page
-function MapView() {
-    // Simulating the API request that returns only active vendors
-    const activeVendors = MOCK_VENDORS.filter(v => v.isActive);
-
-    return (
-        <Layout className="px-0 py-0 max-w-none h-[calc(100vh-56px)]">
-             <Map vendors={activeVendors} className="h-full w-full" zoom={14} enableNearMe />
-        </Layout>
-    )
-}
 
 function Router() {
   return (
@@ -36,7 +22,7 @@ function Router() {
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/v/:slug" component={VendorProfile} />
       <Route path="/favorites" component={Favorites} />
-      <Route path="/map-view" component={MapView} />
+      <Route path="/map-view" component={FindNearMe} />
       <Route path="/terms" component={Terms} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/cookies" component={Cookies} />
