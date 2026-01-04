@@ -87,9 +87,26 @@ tsx server/seed.ts   # Seed sample data
 
 ## Recent Changes
 
+- **2026-01-04**: Map UX redesign complete
+  - Refactored /map-view to NOT auto-request geolocation on load
+  - Added "Find Near Me" CTA card with manual geolocation trigger
+  - City search fallback when geolocation denied/fails
+  - Radius selector: 5/10/25 miles
+  - "No StreetSiders live near you" message when no vendors found
+  - "Directions" button opens Google Maps navigation
+  - API returns minimal DTO for map vendors (id, name, slug, lat, lng, stats)
+  - Bounding box prefilter + Haversine for distance calculations
+  - Fixed nested anchor HTML issues in Layout and Footer components
+  
 - **2026-01-04**: Full-stack implementation complete
   - PostgreSQL database with comprehensive schema
   - Express API with 15+ routes
   - Dashboard uses real API calls for vendor management
   - Scan tracking with unique/returning visitor deduplication
   - Invite code API routes implemented
+
+## Next Steps (Pending)
+
+- Improve geolocation detection for more environments
+- Add more vendor seed data in different cities
+- Vendor profile page enhancements
