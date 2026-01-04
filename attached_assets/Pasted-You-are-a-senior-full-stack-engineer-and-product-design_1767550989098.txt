@@ -1,0 +1,396 @@
+You are a senior full-stack engineer and product designer. Build an MVP called “StreetSiders” (streetsiders.app).
+
+TAGLINE (LOCKED):
+Street-side businesses. Where they are now.
+
+--------------------------------------------------
+CORE IDEA
+--------------------------------------------------
+StreetSiders exists because street-side businesses move — and they shouldn’t disappear when they do.
+
+StreetSiders gives mobile vendors the same presence and legitimacy as brick-and-mortar businesses, without requiring a permanent address.
+
+Core behavior loop:
+- Vendor posts a QR
+- Customer scans it
+- Vendor is found now and later, wherever they are
+
+Primary brand message:
+“WE MOVE AROUND.”
+
+--------------------------------------------------
+GOALS (MVP)
+--------------------------------------------------
+1) Vendors create a StreetSider profile and receive a system-generated QR code.
+2) Vendors “Go Live” by dropping a pin showing where they are now.
+3) Customers scan the QR code to instantly open the vendor page (no install required).
+4) Each scan increments the vendor’s visit counter.
+5) Customers can Favorite/Bookmark vendors to recall where they’ve been.
+6) Vendors see visits, favorites, and return visits in a simple dashboard.
+7) Events (flea markets, festivals) act as containers vendors can check into.
+8) Vendors can invite other vendors (vendor-to-vendor referrals).
+9) Optional, non-creepy notifications when a followed vendor goes live.
+10) Loyalty milestones based on visits (Dutch Bros–style, manual redemption).
+
+--------------------------------------------------
+PRODUCT PRINCIPLES (NON-NEGOTIABLE)
+--------------------------------------------------
+- Deliver value before asking for commitment.
+- QR scan must show the vendor page immediately (no forced login).
+- No public ratings or stars in MVP.
+- Descriptive signals only: visits, favorites, “open now.”
+- QR posting is required to use StreetSiders (soft enforcement).
+- Web-first, mobile-first, QR-native.
+- Privacy-first: do not collect precise customer location by default.
+- Local-first launch (single city or region).
+
+--------------------------------------------------
+VENDOR PROFILE PHILOSOPHY (IMPORTANT)
+--------------------------------------------------
+The vendor-facing editing experience and the customer-facing vendor page must feel:
+- Personal, not corporate
+- Descriptive, not salesy
+- Confident, not optimized
+- Human, not SaaS
+
+Use mental models similar to:
+- A Facebook Marketplace listing
+- A Craigslist item for sale
+- An Etsy shop profile
+
+Avoid:
+- Shopify-style sales dashboards
+- Funnel or conversion language
+- Aggressive CTAs
+- Excessive analytics
+
+Guiding question for vendors:
+“This is what I do well for you.”
+
+Vendors should feel proud of their page, not like they are managing software.
+
+--------------------------------------------------
+TECH STACK (DEFAULTS)
+--------------------------------------------------
+Frontend:
+- React + TypeScript + Vite
+- Tailwind CSS
+- Mobile-first design
+
+Backend:
+- Node.js + Express + TypeScript
+
+Database:
+- PostgreSQL with Prisma ORM
+
+Auth:
+- Anonymous-first customers
+- Optional Google OAuth for syncing favorites + notifications
+
+Maps:
+- Mapbox or Google Maps
+- List-view fallback if map keys unavailable
+
+QR:
+- Generate QR codes automatically
+- QR URL format: /v/:slug?src=qr
+
+Email:
+- Email notifications for MVP (web push later)
+
+--------------------------------------------------
+USER ROLES
+--------------------------------------------------
+1) Vendor (StreetSider)
+2) Customer (mostly anonymous)
+3) Admin (minimal configuration)
+
+--------------------------------------------------
+CORE DATA MODELS (MINIMUM)
+--------------------------------------------------
+Vendor
+- id, name, slug
+- category (Food & Drink / Pop-ups & Markets / Mobile Services)
+- description (“what we sell”)
+- primary_photo_url
+- additional_photo_urls (up to 3)
+- is_active
+- city/region
+- is_founding_vendor (boolean)
+- founding_price (integer cents)
+- referral_code
+- created_at
+
+VendorLocation
+- id, vendor_id, lat, lng, is_current, updated_at
+
+VendorStats
+- vendor_id
+- total_scans
+- unique_scans_estimate
+- returning_scans_estimate
+- total_favorites
+
+ScanEvent
+- id, vendor_id, timestamp
+- device_fingerprint
+- user_id nullable
+- source (“qr”)
+
+CustomerFavorite
+- id, vendor_id
+- device_fingerprint OR user_id
+- created_at
+
+Event
+- id, name, description
+- start_time, end_time
+- lat, lng
+
+EventCheckIn
+- id, event_id, vendor_id
+- checked_in_at, checked_out_at
+
+VendorInvite
+- id, inviter_vendor_id
+- invite_code_used
+- status (sent/accepted)
+- created_at
+
+InviteCode (Admin)
+- id, code
+- city/region
+- max_uses, uses
+- is_active
+
+NotificationSubscription
+- id, user_id, vendor_id
+- notify_when_live
+- quiet_hours_start, quiet_hours_end
+- frequency_cap_per_day
+
+--------------------------------------------------
+LANDING PAGE (TWO-COLUMN STYLE)
+--------------------------------------------------
+Landing page uses a clean, two-column layout.
+
+Left column:
+- Headline: “Street-side businesses. Where they are now.”
+- Supporting copy:
+  “StreetSiders helps you find the vendors that move — food trucks, pop-ups, and street-side businesses — wherever they are today.”
+- Primary CTA: “Open the map”
+- Secondary CTA: “I’m a vendor”
+
+Right column:
+- Visual mock of the app:
+  - Map with live vendor pins
+  - Vendor profile preview (photo-first)
+  - QR scan flow illustration
+
+Below fold sections (simple):
+- The problem: “Street-side businesses move. Google needs addresses.”
+- The solution: QR → find again later
+- For vendors / For customers (two short columns)
+- Events support
+- Calm final CTA
+
+Avoid:
+- Hype
+- App-store pressure
+- Popups
+
+--------------------------------------------------
+VENDOR ONBOARDING (WITH COPY)
+--------------------------------------------------
+Onboarding copy:
+“StreetSiders helps customers find you wherever you are now.”
+“Street-side businesses don’t stay in one place — StreetSiders keeps you visible.”
+
+Invite requirement:
+- Vendor must enter an admin invite code or another StreetSider’s referral code.
+
+Vendor sets up:
+- Name
+- Category
+- What they sell (short)
+- Upload photos:
+  • 1 primary
+  • Up to 3 additional
+- Optional:
+  • Payment types
+  • Typical hours (free text)
+  • Instagram link
+
+System automatically:
+- Generates vendor QR
+- Generates print-ready QR sign PDF
+
+--------------------------------------------------
+QR GENERATION & RULES (CORE)
+--------------------------------------------------
+System generates:
+1) Vendor QR (PNG/SVG)
+2) QR Sign PDF (US Letter) containing:
+   - “WE MOVE AROUND”
+   - “We’re StreetSiders”
+   - “Scan to find us again”
+   - Large QR
+   - Footer:
+     “StreetSiders — Street-side businesses. Where they are now.”
+
+Vendor dashboard includes:
+- QR preview
+- Download QR Sign (PDF)
+- Download QR Only (PNG/SVG)
+- Placement tip:
+  “Best spot: order window or payment line.”
+
+Soft enforcement:
+- 7 days with near-zero scans → dashboard warning
+- 14 days → stronger guidance (no deletion)
+
+--------------------------------------------------
+VENDOR DASHBOARD UX (REQUIRED)
+--------------------------------------------------
+Dashboard sections (top → bottom):
+
+1) STATUS / GO LIVE
+- “Go Live / Update Location” button
+- Open / Offline indicator
+- Last updated timestamp
+- Event check-in status
+
+2) TODAY’S MOMENTUM
+- Visits today
+- New favorites
+- Returning visits estimate
+
+3) YOUR QR
+- QR preview
+- Download PDF / PNG
+- Placement tips
+
+4) LOYALTY MILESTONES
+- 5 / 10 / 20 visit milestones
+- Vendor-entered notes
+- Manual redemption
+
+5) EDIT PROFILE
+- Photo grid preview
+- Edit photos + details
+- Live preview of vendor page
+
+6) INVITE STREETSIDERS
+- Referral code
+- Referral link
+- Copy buttons
+- Optional email invite
+
+7) RECENT ACTIVITY
+- Scan and favorite activity
+
+Navigation:
+- Dashboard
+- Profile
+- QR
+- Invites
+
+--------------------------------------------------
+PHOTO-FIRST VENDOR PAGE (CUSTOMER VIEW)
+--------------------------------------------------
+Layout (top → bottom):
+
+1) Full-width hero photo carousel
+   - Vendor name overlay
+   - Open / Offline pill
+
+2) One-line “What we sell”
+
+3) Primary actions:
+   - Get Directions
+   - Show on Map
+
+4) Proof signals:
+   - Total visits
+   - Total favorites
+
+5) Favorite CTA:
+   “Save so you can find them again when they move.”
+
+6) Loyalty preview (if enabled):
+   - Reward note
+   - Progress for this device
+
+7) Collapsible details:
+   - Payment types
+   - Typical hours
+   - Instagram link
+
+Must load fast and work without login.
+
+--------------------------------------------------
+CUSTOMER FAVORITES
+--------------------------------------------------
+- Anonymous-first
+- Stored in localStorage (“This device”)
+- /favorites page lists:
+  - Saved vendors
+  - Last known status
+  - “Find” button
+
+Gentle upgrade banner on favorites page only:
+“Sign in to sync across devices and get live updates.”
+
+--------------------------------------------------
+EVENTS
+--------------------------------------------------
+- Events are containers, not vendors
+- Vendors check in/out
+- Event page lists vendors present
+- Vendors remain primary entities
+
+--------------------------------------------------
+NOTIFICATIONS (OPT-IN ONLY)
+--------------------------------------------------
+- Logged-in users only
+- Per-vendor opt-in
+- Default OFF
+- Max 1 notification per vendor per day
+- Respect quiet hours
+- Email delivery for MVP
+
+--------------------------------------------------
+VENDOR ACCESS & PRICING
+--------------------------------------------------
+Invite codes required during early launch (city-scoped).
+
+Founding StreetSiders:
+- First X vendors per city
+- Locked price (e.g., $20/month)
+- Status visible in dashboard
+- No billing enforcement in MVP (flags only)
+
+--------------------------------------------------
+SCOPING RULES
+--------------------------------------------------
+- No reviews
+- No stars
+- No ads
+- No forced login
+- No complex categories
+
+--------------------------------------------------
+DELIVERABLES
+--------------------------------------------------
+1) Working full-stack app
+2) Prisma schema + migrations
+3) Seed data
+4) README
+5) Print-ready QR sign PDF
+6) Clear code comments
+
+--------------------------------------------------
+BUILD IT NOW
+--------------------------------------------------
+Generate the full scaffolded code with clean UI and thoughtful defaults.
+This is infrastructure for street-side businesses, not a gimmick.
