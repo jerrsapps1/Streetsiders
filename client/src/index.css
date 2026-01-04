@@ -159,3 +159,45 @@
     @apply font-display tracking-tight text-foreground/90;
   }
 }
+
+/* Custom Marker Styles */
+.custom-marker-icon {
+  background: transparent;
+  border: none;
+}
+
+.marker-pin {
+  width: 40px;
+  height: 40px;
+  border-radius: 50% 50% 50% 0;
+  background: hsl(var(--color-primary));
+  position: absolute;
+  transform: rotate(-45deg);
+  left: 50%;
+  top: 50%;
+  margin: -20px 0 0 -20px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+  border: 3px solid white;
+}
+
+/* Inner dot */
+.marker-pin::after {
+    content: '';
+    width: 14px;
+    height: 14px;
+    margin: 10px 0 0 10px;
+    background: #fff;
+    position: absolute;
+    border-radius: 50%;
+}
+
+.marker-pin.active {
+    background: hsl(var(--color-accent)); /* Green for active */
+}
+
+/* Selected state */
+.marker-pin.selected {
+  transform: rotate(-45deg) scale(1.2);
+  z-index: 1000;
+  border-width: 4px;
+}

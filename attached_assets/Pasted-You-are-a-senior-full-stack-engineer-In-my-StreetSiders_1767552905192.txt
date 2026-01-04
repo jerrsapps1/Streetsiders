@@ -1,0 +1,182 @@
+You are a senior full-stack engineer. In my StreetSiders project (React + Vite + Tailwind), fix the map UX and visual clarity across landing + /map. The map is currently too light/low contrast and pins are hard to see. Also /map should find me first (on user action) then show active vendors near me.
+
+CRITICAL REQUIREMENTS
+1) DO NOT convert to native app. Keep web-first. Improve map and UX in current web app.
+2) Map must be high-contrast and readable in both dark and light modes.
+3) Pins must be highly visible and tappable on mobile.
+4) Add clustering when zoomed out.
+5) “Open the map” should lead to a /map experience that asks the user to “Find StreetSiders Near Me” (button). Only request geolocation after button click. Then:
+   - center map on user
+   - fetch active vendors within radius
+   - display pins + a list view of vendors near me
+6) Only show vendors who are active (is_active=true) and have a current location.
+7) Add a “Search city/neighborhood” fallback when location permission is denied.
+8) Dark/Light mode toggle must also switch the underlying map style to match.
+
+STEP 0 — DETECT MAP LIBRARY
+Inspect package.json and map component code to identify which library is used:
+- Mapbox GL JS (mapbox-gl / react-map-gl)
+- Leaflet (leaflet / react-leaflet)
+- Google Maps JS (google.maps / @react-google-maps/api)
+- If none, identify the tile provider or embedded map and migrate to one of the above (prefer Mapbox GL if already present; otherwise Leaflet is acceptable).
+
+STEP 1 — IMPLEMENT THEME-AWARE MAP STYLES (EXACT)
+A) If Mapbox GL / react-map-gl:
+- Use these styles:
+  - Light: mapbox://styles/mapbox/streets-v12
+  - Dark:  mapbox://styles/mapbox/dark-v11
+- Ensure style switches when theme changes (dark/light). Theme is controlled by document.documentElement.classList containing "dark".
+- If the map is “washed out,” increase contrast by:
+  - ensuring labels are visible
+  - using default Mapbox styles above
+  - optionally add a subtle dark overlay behind the map container when needed.
+
+B) If Leaflet / react-leaflet:
+- Use high-contrast tiles:
+  - Light tiles: https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png
+  - Dark tiles:  https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png
+- Switch tile layer on theme change.
+- Ensure attribution is correct.
+
+C) If Google Maps:
+- Apply Styled Map JSON:
+  - Light: default or a slightly higher-contrast theme (roads and labels slightly darker)
+  - Dark: a known dark-style JSON (labels readable, roads contrasted)
+- Switch map options style based on theme toggle.
+
+STEP 2 — PIN / MARKER DESIGN (EXACT VISUAL SPECS)
+Make pins unmistakable on both themes:
+- Pin size: 36–44px (mobile friendly).
+- Add a white stroke (2–3px) around the marker icon or circle.
+- Add subtle shadow/glow for separation.
+- Use one accent color for “active vendors” pins; optionally use a different color for “event vendors” later.
+- Include a small status indicator (e.g., a dot or ring) to reflect active state.
+- Provide “selected pin” state: larger + thicker outline + bring to front.
+
+Implementation specifics:
+A) Mapbox:
+- Use a custom GeoJSON source with features for vendors.
+- Use a circle layer or symbol layer:
+  - circle-color: accent
+  - circle-radius: 8–10 (scaled by zoom optionally)
+  - circle-stroke-color: #ffffff
+  - circle-stroke-width: 2–3
+  - circle-blur: 0.2 (optional)
+- For selected: increase radius and stroke width.
+- Ensure marker hit area is >= 44px (use symbol with icon or invisible larger circle layer for hit testing).
+
+B) Leaflet:
+- Use custom DivIcon with CSS:
+  - .marker { width: 40px; height: 40px; border-radius: 999px; background: accent; border: 3px solid white; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  - Add inner dot or ring for state.
+- Ensure click/tap target is large.
+
+C) Google Maps:
+- Use Marker with a custom SVG path or icon:
+  - fill: accent
+  - stroke: white
+  - strokeWeight: 2–3
+  - scale to be large enough
+- Selected marker uses larger scale.
+
+STEP 3 — CLUSTERING (EXACT)
+A) Mapbox:
+- Use a GeoJSON source with cluster=true:
+  - cluster: true
+  - clusterRadius: 50
+  - clusterMaxZoom: 14
+- Add cluster layers:
+  1) clusters (circle):
+     - circle-color: accent
+     - circle-radius: step based on point_count (e.g., 18/22/28)
+     - circle-stroke-color: white
+     - circle-stroke-width: 3
+  2) cluster-count (symbol):
+     - text-field: point_count_abbreviated
+     - text-color: white
+     - text-size: 12–14
+  3) unclustered-point: the normal vendor pin layer
+- Clicking a cluster should zoom into it (getClusterExpansionZoom).
+
+B) Leaflet:
+- Use leaflet.markercluster (or a React-friendly wrapper).
+- Cluster icon should be high contrast:
+  - background: accent
+  - border: 3px solid white
+  - text: white, bold
+
+C) Google Maps:
+- Use @googlemaps/markerclusterer (MarkerClusterer).
+- Cluster styles should match above: accent + white stroke + readable text.
+
+STEP 4 — “FIND STREETSIDERS NEAR ME” FLOW (NO AUTO PROMPT)
+On /map:
+- Show a top bar card:
+  Title: “Find StreetSiders near you”
+  Body: “Use your location to show vendors that are live right now.”
+  Button: “Find Near Me”
+  Secondary: “Search a city”
+- Only on clicking “Find Near Me”:
+  - request navigator.geolocation.getCurrentPosition
+  - if success: center map, place a “You are here” marker, fetch nearby vendors, render pins.
+  - if denied: switch to Search mode.
+
+Also provide a radius control (simple):
+- default radius = 10 miles (or 15 km), with dropdown 5 / 10 / 25.
+
+STEP 5 — BACKEND: NEARBY ACTIVE VENDORS ENDPOINT
+Implement or fix:
+GET /api/map/vendors?lat=..&lng=..&radiusMiles=..
+Rules:
+- Return only vendors where is_active=true and current location exists.
+- Prefer locations updated within last 12 hours (configurable). If older, treat as inactive for map purposes.
+- Return fields needed for map + list:
+  vendor id, name, slug, category, description snippet, primary photo, lat, lng, updated_at, stats summary.
+
+Distance handling:
+- If Postgres has PostGIS, use ST_DWithin + geography.
+- If no PostGIS, implement a simple Haversine filter in SQL or in server logic (acceptable for MVP). Use bounding box prefilter for speed.
+
+STEP 6 — FRONTEND: MAP + LIST VIEW (MOBILE FRIENDLY)
+On /map:
+- Map on top, list below (or slide-up drawer).
+- List shows:
+  - photo thumbnail
+  - vendor name
+  - “what they sell” line
+  - distance (if available)
+  - “Open now” indicator
+  - button: “View”
+- Clicking list item highlights and centers pin.
+- Clicking pin opens a small bottom sheet with:
+  - photo
+  - name
+  - “Get directions”
+  - “View profile”
+
+STEP 7 — LANDING PAGE MAP PREVIEW FIX
+The landing page map preview should match the chosen theme:
+- If dark mode landing page: show dark map style or a static screenshot preview.
+- Ensure contrast is high and pins are visible.
+- Avoid the map feeling “washed out” in the hero mock.
+
+STEP 8 — QA CHECKLIST
+After changes:
+- Dark mode: map is readable, pins pop, clusters visible.
+- Light mode: map is readable, pins still pop.
+- “Open the map” → user sees “Find Near Me” UI, not a blank low-contrast map.
+- Allow geolocation → shows active vendors near me.
+- Deny geolocation → search city works.
+- Only active vendors appear.
+- Performance acceptable (clusters on).
+- No forced login.
+
+DELIVERABLE
+Make the code changes directly in the project:
+- Update the map component(s)
+- Add clustering
+- Add theme-aware map styles
+- Add /api/map/vendors endpoint or fix it
+- Update landing preview map section for contrast
+
+Finally, summarize exactly what library was detected and what style URLs/JSON were applied for dark/light modes.
